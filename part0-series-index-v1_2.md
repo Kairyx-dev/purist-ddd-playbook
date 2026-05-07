@@ -109,7 +109,7 @@ Part 10 (Observability) → Part 11 (CI/CD)
 |------|------|------|------|
 | **2** | **Domain-Driven Design** | v3.0 | ✅ |
 | **3** | **Hexagonal Architecture** | v5.0 | ✅ |
-| **4** | **Spring Modulith & 프로젝트 인프라** | v4.2 | ✅ |
+| **4** | **Spring Modulith & 프로젝트 인프라** | v4.4 | ✅ |
 | **5** | **CQRS** | v9.0 | ✅ |
 
 ### AI & 구현 (AI & Implementation)
@@ -280,7 +280,7 @@ claude plugin add obra/superpowers
 | 6 | 매핑 전략 (4종, 업계 비교) |
 | 7 | TX 관리 패턴 (Configuration 프록시, 업계 비교) |
 
-### Part 4 — Spring Modulith & 프로젝트 인프라 (v4.2)
+### Part 4 — Spring Modulith & 프로젝트 인프라 (v4.4)
 
 > Modulith 전용. 하이브리드 전략, 이벤트 발행/수신, 조립, 전환 경로.
 
@@ -288,7 +288,7 @@ claude plugin add obra/superpowers
 |---|------|
 | 1-3 | Modulith 개요, Modulith vs 멀티모듈 비교, 하이브리드 전략 |
 | 4 | 프로젝트 구조 & 모듈 등록 (settings.gradle.kts, 커스텀 module()) |
-| 5 | 빌드 시스템 — linecorp recipe (라벨 기반 일괄 설정) |
+| 5 | 빌드 시스템 — build-logic (convention plugin) |
 | 6 | 버전 카탈로그 (gradle/libs.versions.toml) |
 | 7 | boilerplate-shared-event 모듈 (Published Language) |
 | 8 | 이벤트 발행 & 수신 (EventTranslator, @ApplicationModuleListener) |
