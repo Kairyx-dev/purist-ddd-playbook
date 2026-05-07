@@ -545,7 +545,7 @@ com-diffplug-spotless = "8.4.0"
 org-openrewrite-rewrite = "7.29.0"
 com-fizzpod-lefthook = "0.4.0"
 io-spring-dependency-management = "1.1.7"
-com-linecorp-build-recipe-plugin = "1.1.1"
+dev-panuszewski-typesafe-conventions = "0.10.1"
 net-ltgt-errorprone = "5.1.0"
 com-google-protobuf-plugin = "0.9.6"
 
@@ -607,7 +607,7 @@ org-postgresql-postgresql = { group = "org.postgresql", name = "postgresql" }
 
 [plugins]
 org-springframework-boot = { id = "org.springframework.boot", version.ref = "org-springframework-boot" }
-com-linecorp-build-recipe-plugin = { id = "com.linecorp.build-recipe-plugin", version.ref = "com-linecorp-build-recipe-plugin" }
+dev-panuszewski-typesafe-conventions = { id = "dev.panuszewski.typesafe-conventions", version.ref = "dev-panuszewski-typesafe-conventions" }
 com-diffplug-spotless = { id = "com.diffplug.spotless", version.ref = "com-diffplug-spotless" }
 org-openrewrite-rewrite = { id = "org.openrewrite.rewrite", version.ref = "org-openrewrite-rewrite" }
 com-fizzpod-lefthook = { id = "com.fizzpod.lefthook", version.ref = "com-fizzpod-lefthook" }
@@ -765,7 +765,9 @@ class TeamEventHandler {
 
 ```kotlin
 // boilerplate-boot-api/build.gradle.kts
-label("java", "spring", "boot")
+plugins {
+    id("spring-boot-app-conventions")
+}
 
 dependencies {
     implementation(project(":boilerplate-identity-configuration"))
