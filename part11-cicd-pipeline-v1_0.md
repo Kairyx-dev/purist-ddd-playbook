@@ -183,7 +183,7 @@ jobs:
 ### 3.3 Gradle 설정
 
 ```kotlin
-// build.gradle.kts — configureByLabel("boot") 내부
+// build-logic/conventions/src/main/kotlin/spring-boot-app-conventions.gradle.kts 내부
 plugins {
     alias(libs.plugins.com.google.cloud.tools.jib)
 }
@@ -434,7 +434,7 @@ jobs:
 
 | 문서 | 참조 시점 |
 |------|-----------|
-| **Part 4 — Spring Modulith & 프로젝트 인프라** | Gradle 설정, linecorp recipe, libs.versions.toml |
+| **Part 4 — Spring Modulith & 프로젝트 인프라** | Gradle 설정, build-logic, libs.versions.toml |
 | **Part 8 — Testing Cookbook** | 테스트 작성법 |
 | **Part 9 — Harness Engineering** | 5중 방어선, 품질 도구 설정, CI 게이트 상세 |
 | **Part 10 — Observability** | OpenTelemetry, Docker Compose, 환경별 관측성 |

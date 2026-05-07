@@ -6,7 +6,7 @@
 
 **전제**: 본 문서는 Part 1-5 규칙을 **코드로 증명**한다. 실제 프로젝트는 단일 BC(boilerplate) 8모듈로 시작하지만, 본 레퍼런스는 **멀티 BC 간 Spring Modulith 이벤트 통신 패턴**을 시연하기 위해 Identity/Notification/Audit 3개 BC를 사용한다.
 
-> **실제 프로젝트와의 관계**: 실제 프로젝트 구조(단일 BC, linecorp recipe, PostgreSQL)는 Part 4 §4-6 참조. 본 문서의 코드 패턴은 BC 수와 무관하게 동일하게 적용된다.
+> **실제 프로젝트와의 관계**: 실제 프로젝트 구조(단일 BC, build-logic, PostgreSQL)는 Part 4 §4-6 참조. 본 문서의 코드 패턴은 BC 수와 무관하게 동일하게 적용된다.
 
 ---
 

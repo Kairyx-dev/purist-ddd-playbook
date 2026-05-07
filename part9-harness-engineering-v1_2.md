@@ -426,8 +426,8 @@ class DddPatternTest {
 ArchUnit이 테스트 시점에 검증하는 것과 달리, Checkstyle은 `./gradlew checkstyleMain` 단계에서 네이밍/패턴 위반을 즉시 검출한다.
 
 ```kotlin
-// build.gradle.kts — configureByLabel("java") 내부
-apply(plugin = "checkstyle")
+// build-logic/conventions/src/main/kotlin/java-conventions.gradle.kts 내부
+plugins { checkstyle }
 configure<CheckstyleExtension> {
     toolVersion = versionCatalog.findVersion("com-puppycrawl-tools-checkstyle")
         .get().requiredVersion
@@ -445,8 +445,8 @@ configure<CheckstyleExtension> {
 **MUST**: 코드 포맷터는 **Google Java Format**을 사용한다.
 
 ```kotlin
-// build.gradle.kts — configureByLabel("java") 내부
-apply(plugin = "com.diffplug.spotless")
+// build-logic/conventions/src/main/kotlin/java-conventions.gradle.kts 내부
+plugins { alias(libs.plugins.com.diffplug.spotless) }
 configure<SpotlessExtension> {
     java {
         googleJavaFormat(
@@ -464,8 +464,8 @@ configure<SpotlessExtension> {
 OpenRewrite는 감지만 하는 게 아니라 **자동으로 수정**하는 코드 리팩토링 엔진이다.
 
 ```kotlin
-// build.gradle.kts — configureByLabel("java") 내부
-apply(plugin = "org.openrewrite.rewrite")
+// build-logic/conventions/src/main/kotlin/java-conventions.gradle.kts 내부
+plugins { alias(libs.plugins.org.openrewrite.rewrite) }
 configure<RewriteExtension> {
     configFile = rootProject.file("rewrite.yml")
     activeRecipe("io.github.ppzxc.boilerplate.CodeQuality")
@@ -490,10 +490,10 @@ dependencies {
 Error Prone은 Google의 Java 컴파일러 플러그인으로, 컴파일 시점에 잠재적 버그를 검출한다. NullAway는 Error Prone 위에 동작하는 null 안전성 검사기이다.
 
 ```kotlin
-// build.gradle.kts — configureByLabel("java") 내부
+// build-logic/conventions/src/main/kotlin/java-conventions.gradle.kts 내부
 dependencies {
-    errorprone(rootProject.libs.com.google.errorprone.core)
-    errorprone(rootProject.libs.com.uber.nullaway)
+    errorprone(libs.com.google.errorprone.core)
+    errorprone(libs.com.uber.nullaway)
 }
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone.enabled.set(true)
@@ -535,7 +535,7 @@ configurations.all {
 JaCoCo는 테스트가 코드의 어느 부분을 실행했는지 측정한다. **양적 검증.**
 
 ```kotlin
-// build.gradle.kts — configureByLabel("java") 내부
+// build-logic/conventions/src/main/kotlin/java-conventions.gradle.kts 내부
 plugins {
     jacoco
     `jacoco-report-aggregation`
@@ -549,7 +549,7 @@ tasks.withType<Test> {
 `coverage-gate` 라벨로 domain/application 모듈에만 80% 임계치 적용:
 
 ```kotlin
-// build.gradle.kts — configureByLabel("coverage-gate")
+// build-logic/conventions/src/main/kotlin/coverage-gate-conventions.gradle.kts 내부
 tasks.jacocoTestCoverageVerification {
     dependsOn(tasks.jacocoTestReport)
     violationRules {
