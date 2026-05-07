@@ -446,3 +446,4 @@ jobs:
 | 버전 | 날짜 | 변경 내용 |
 |------|------|-----------|
 | **v1.0** | **2026-04-12** | **초안. [1] §1 CI vs CD 경계 — Part 9와의 관계, 전체 흐름. [2] §2 CI 파이프라인 — GitHub Actions 5단계 Gate 전체 YAML, Gradle 캐싱. [3] §3 컨테이너 이미지 — Jib vs Buildpacks vs Dockerfile 비교, Jib 채택 근거, Gradle 설정, CD 워크플로우. [4] §4 보안 스캐닝 — OWASP Dependency Check(CVSS 7.0 게이트), CycloneDX SBOM. [5] §5 배포 전략 비교(Rolling/Blue-Green/Canary), Flyway Backward Compatible DDL 패턴. [6] §6 환경 관리 — local/dev/staging/production, 설정 분리, GitHub Environments. [7] §7 릴리스 관리 — Semantic Versioning, Git 태깅, 변경 로그 자동화.** |
+| **v1.0.1** | **2026-05-07** | **Part 4 build-logic 전환에 따른 cross-ref 및 inline 코드 주석 갱신 (§3.3, cross-ref 표).** |

@@ -809,3 +809,4 @@ jobs:
 | **v0.1** | **2026-04-10** | **계획 목차 확정. placeholder.** |
 | **v1.0** | **2026-04-11** | **초안. §1 4중 방어선. §2 테스트 하네스. §3 ArchUnit. §4 품질(Error Prone, Spotless Palantir). §5 PIT. §6 AI Eval. §7 CI 통합.** |
 | **v1.1** | **2026-04-11** | **실제 프로젝트(build.gradle.kts) 기준 갱신. [1] 4중→5중 방어선 (방어선 0: Lefthook 추가). [2] §2 Lefthook 신설 — pre-commit(Spotless+Checkstyle), pre-push(테스트+ArchUnit). [3] §5 품질 하네스 전면 교체 — Checkstyle 추가(maxErrors=0), Spotless Google Java Format으로 변경(Palantir→Google), OpenRewrite 추가(static-analysis+migrate-java+spring 3개 레시피), SpotBugs 제거. [4] §6 JaCoCo 80% LINE 게이트 추가 — PIT와 보완 관계(양+질), coverage-gate 라벨 기반 적용. [5] §8 CI 게이트에 Checkstyle/JaCoCo 반영.** |
+| **v1.2.1** | **2026-05-07** | **Part 4 build-logic 전환에 따른 inline 코드 주석 갱신 (§5/§6).** |

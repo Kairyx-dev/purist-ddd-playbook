@@ -37,11 +37,11 @@ Java 25 + Spring Boot 4 환경에서 **순수주의 DDD/헥사고날/CQRS**를 �
 
 | Part | 제목 | 버전 | 성격 |
 |------|------|------|------|
-| [0](part0-series-index-v1_2.md) | 시리즈 인덱스 | v1.2 | 총목차, 정본 매핑 |
-| [1](part1-architecture-standards-v1_3.md) | 프로젝트 아키텍처 표준 | v1.3 | 규칙 35조, 네이밍, PR 체크리스트 |
+| [0](part0-series-index-v1_3.md) | 시리즈 인덱스 | v1.3 | 총목차, 정본 매핑 |
+| [1](part1-architecture-standards-v1_4.md) | 프로젝트 아키텍처 표준 | v1.4 | 규칙 35조, 네이밍, PR 체크리스트 |
 | [2](part2-pure-ddd-v3_0.md) | Domain-Driven Design | v3.0 | 전략/전술, 안티패턴 |
 | [3](part3-pure-hexagonal-v5_0.md) | Hexagonal Architecture | v5.0 | Port/Adapter, 멀티모듈 구조 |
-| [4](part4-spring-modulith-v4_3.md) | Spring Modulith & 인프라 | v4.3 | 빌드, 이벤트, 조립 |
+| [4](part4-spring-modulith-v4_4.md) | Spring Modulith & 인프라 | v4.4 | 빌드, 이벤트, 조립 |
 | [5](part5-pure-cqrs-v9_1.md) | CQRS | v9.1 | Command/Query, Outbox |
 | [6](part6-ai-coding-playbook-v1_5.md) | AI Coding Playbook | v1.5 | AI 지시서, 자기검증 |
 | [7](part7-reference-implementation-v2_3.md) | Reference Implementation | v2.3 | 3개 BC 전체 코드 |
@@ -69,7 +69,7 @@ Part 9 (Harness Engineering)
 Part 10 (Observability) → Part 11 (CI/CD) → Part 12 (Security)
 ```
 
-> 전체 목차와 Part별 상세 요약은 **[Part 0 시리즈 인덱스](part0-series-index-v1_2.md)** 참조.
+> 전체 목차와 Part별 상세 요약은 **[Part 0 시리즈 인덱스](part0-series-index-v1_3.md)** 참조.
 
 ---
 

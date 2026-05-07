@@ -2,7 +2,7 @@
 
 > Spring Modulith 하이브리드 전략, 빌드 시스템(build-logic), 버전 카탈로그, 이벤트 발행, 마이크로서비스 전환
 
-**Version: v4.3**
+**Version: v4.4**
 
 > **요구 수준 키워드**: MUST, MUST NOT, SHOULD, SHOULD NOT, MAY는 [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119)에 따라 해석한다.
 
@@ -876,3 +876,4 @@ EventExternalizationConfiguration externalization() {
 | **v4.1** | **2026-04-11** | **Modulith 무관 6건 이동. Gradle/BC별 의존성/디렉토리 트리/Flyway/Docker → Part 1. DomainEvent 인터페이스 → Part 2. 7개 섹션 Modulith 전용 구조.** |
 | **v4.2** | **2026-04-12** | **실제 프로젝트(build.gradle.kts) 기준 전면 갱신. [1] §4 신설 — settings.gradle.kts 커스텀 module() 함수, 8모듈 플랫 구조, BC 확장 패턴. [2] §5 신설 — linecorp build-recipe-plugin 라벨 기반 빌드(java/spring/boot/mapstruct/coverage-gate/jooq), 모듈별 라벨 태깅 예시, 라벨-모듈 매핑 테이블. [3] §6 신설 — gradle/libs.versions.toml 전체 버전 카탈로그(Spring Boot 4.0.5, jOOQ 3.19.30, Testcontainers 2.0.4 등). [4] DB MariaDB→PostgreSQL 전환. [5] boilerplate-app→boilerplate-boot-api 모듈명 변경. [6] 3BC(identity/notification/audit)→단일BC(boilerplate) 전제 변경.** |
 | **v4.3** | **2026-04-13** | **§4, §7, §8 MUST/MUST NOT 명시적 마킹 추가 (2건→18건). 의존성 방향(4건), shared-event(3건), Domain→Integration 변환(3건), Integration Event 수신(3건), BC 내부 이벤트(4건).** |
+| **v4.4** | **2026-05-07** | **빌드 시스템 build-logic 전환. [1] §5 전면 재작성 — LINE build-recipe-plugin → Gradle 공식 build-logic (Convention Plugins) + typesafe-conventions. 6개 convention(java/spring/spring-boot-app/mapstruct/coverage-gate/jooq) 정의. [2] Hexagonal 정합성 — java-conventions에서 Spring Boot 플러그인 제거, BOM은 platform(SpringBootPlugin.BOM_COORDINATES)로 처리하여 domain/application의 framework-free 보장. spring-boot-app-conventions만 BootJar/dependency-management 적용. [3] §4.1 module() 함수 단순화 — Module data class + MutableList + forEach 제거, 인라인 등록. [4] §4.3 의존성 표 컬럼 "라벨" → "convention plugin". [5] §6.2 toml 항목 com-linecorp-build-recipe-plugin 제거, dev-panuszewski-typesafe-conventions 추가. [6] §9.1 boot-api 예시 갱신.** |
