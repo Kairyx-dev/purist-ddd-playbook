@@ -120,11 +120,10 @@ pluginManagement {
 
 rootProject.name = "boilerplate"
 
-val modules: MutableList<Module> = mutableListOf()
 fun module(name: String, path: String) {
-    modules.add(Module(name, "$rootDir/$path"))
+    include(name)
+    project(name).projectDir = file("$rootDir/$path")
 }
-data class Module(val name: String, val path: String)
 
 // ── Apps (실행 가능한 애플리케이션) ────────────────────────────────────
 module(name = ":boilerplate-boot-api", path = "boilerplate/boilerplate-boot-api")
@@ -140,12 +139,9 @@ module(name = ":boilerplate-identity-adapter-input-ws", path = "boilerplate/iden
 module(name = ":boilerplate-identity-adapter-output-persist", path = "boilerplate/identity/boilerplate-identity-adapter-output-persist")
 module(name = ":boilerplate-identity-adapter-output-cache", path = "boilerplate/identity/boilerplate-identity-adapter-output-cache")
 module(name = ":boilerplate-identity-adapter-output-external", path = "boilerplate/identity/boilerplate-identity-adapter-output-external")
-
-modules.forEach {
-    include(it.name)
-    project(it.name).projectDir = file(it.path)
-}
 ```
+
+> `module()` 호출 시점에 `include(...)` 와 `project(...).projectDir = ...` 가 즉시 실행되므로, 별도의 후행 일괄 처리(`forEach`)나 보관용 컬렉션이 필요하지 않다. Gradle settings 스크립트는 동일 함수 안에서 `include` 직후 `project(name)` lookup이 안전하다.
 
 ### 4.2 모듈 구조
 
