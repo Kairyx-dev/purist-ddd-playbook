@@ -1,6 +1,6 @@
 # [Part 4] Spring Modulith & 프로젝트 인프라
 
-> Spring Modulith 하이브리드 전략, 빌드 시스템(linecorp recipe), 버전 카탈로그, 이벤트 발행, 마이크로서비스 전환
+> Spring Modulith 하이브리드 전략, 빌드 시스템(build-logic), 버전 카탈로그, 이벤트 발행, 마이크로서비스 전환
 
 **Version: v4.3**
 
@@ -18,7 +18,7 @@
 2. [Modulith vs 멀티모듈 비교](#2-modulith-vs-멀티모듈-비교)
 3. [본 프로젝트의 하이브리드 전략](#3-본-프로젝트의-하이브리드-전략)
 4. [프로젝트 구조 & 모듈 등록](#4-프로젝트-구조--모듈-등록) — settings.gradle.kts, 커스텀 module() 함수
-5. [빌드 시스템 — linecorp recipe](#5-빌드-시스템--linecorp-recipe) — 라벨 기반 일괄 설정
+5. [빌드 시스템 — build-logic](#5-빌드-시스템--build-logic) — convention plugin
 6. [버전 카탈로그](#6-버전-카탈로그) — gradle/libs.versions.toml
 7. [boilerplate-shared-event 모듈 (Published Language)](#7-boilerplate-shared-event-모듈)
 8. [이벤트 발행 & 수신 (Modulith)](#8-이벤트-발행--수신-modulith)
@@ -166,17 +166,17 @@ boilerplate/
 > - MUST: `application` 모듈은 `domain`만 의존한다.
 > - MUST NOT: `adapter` 모듈이 다른 `adapter` 모듈을 의존한다.
 
-| 모듈 | 허용 의존 | 라벨 |
+| 모듈 | 허용 의존 | convention plugin |
 |------|----------|------|
-| `domain` | 없음 | `java` |
-| `application` | `domain` | `java` |
-| `configuration` | `application` + `domain` + 전체 adapter | `java`, `spring` |
-| `adapter-input-api` | `application` | `java`, `spring` |
-| `adapter-input-ws` | `application` | `java`, `spring` |
-| `adapter-output-persist` | `application` + `domain` | `java`, `spring`, `jooq` |
-| `adapter-output-cache` | `application` | `java`, `spring` |
-| `adapter-output-external` | `application` | `java`, `spring` |
-| `boilerplate-boot-api` | `configuration` | `java`, `spring`, `boot` |
+| `domain` | 없음 | `java-conventions`, `coverage-gate-conventions` |
+| `application` | `domain` | `java-conventions`, `coverage-gate-conventions` |
+| `configuration` | `application` + `domain` + 전체 adapter | `spring-conventions` |
+| `adapter-input-api` | `application` | `spring-conventions`, `mapstruct-conventions` |
+| `adapter-input-ws` | `application` | `spring-conventions` |
+| `adapter-output-persist` | `application` + `domain` | `spring-conventions`, `jooq-conventions`, `mapstruct-conventions` |
+| `adapter-output-cache` | `application` | `spring-conventions` |
+| `adapter-output-external` | `application` | `spring-conventions` |
+| `boilerplate-boot-api` | `configuration` | `spring-boot-app-conventions` |
 
 ### 4.4 BC 추가 시 확장 패턴
 
@@ -191,147 +191,284 @@ module(name = ":notification-adapter-input-event", path = "notification/notifica
 module(name = ":notification-adapter-output-persist", path = "notification/notification-adapter-output-persist")
 ```
 
-각 모듈의 `build.gradle.kts`에는 linecorp 라벨만 태깅 (§5 참조).
+각 모듈의 `build.gradle.kts`에는 convention plugin만 적용 (§5 참조).
 
 ---
 
-## 5. 빌드 시스템 — linecorp recipe
+## 5. 빌드 시스템 — build-logic
 
 ### 5.1 개요
 
-**LINE Corporation의 `build-recipe-plugin`**을 사용하여 모듈별 반복 설정을 **라벨 기반 일괄 적용**으로 대체한다. 모듈별 개별 `build.gradle.kts`를 작성하는 대신, 루트 `build.gradle.kts`에서 라벨로 역할을 선언한다.
+**Gradle 공식 권장 방식인 `build-logic` (Convention Plugins)**을 채택한다. 라벨 문자열 매칭 대신 명시적인 convention plugin을 각 모듈이 선언하는 방식으로 전환하여 ① 빌드 캐시 효율 향상 ② 모듈별 의도가 코드에 직접 드러남 ③ Hexagonal "domain은 framework-free" 원칙 준수 ④ Gradle 공식 도구만 사용 (외부 의존 제거) 의 이점을 얻는다.
+
+특히 v4.3까지 사용하던 LINE `build-recipe-plugin`의 `configureByLabel("java")` 블록은 `org.springframework.boot` 플러그인을 모든 java 라벨 모듈에 적용했는데, 이는 domain/application 모듈에도 `bootJar` 태스크를 생성하고 Spring 빌드 도구에 결합시켰다. v4.4에서는 `java-conventions`에서 Spring Boot 플러그인을 제거하고, BOM 매칭만 `platform(SpringBootPlugin.BOM_COORDINATES)`로 처리하여 domain/application의 framework-free 특성을 코드 수준에서 보장한다.
+
+> Version Catalog의 typesafe 접근자(`libs.spring.boot.starter`)를 convention plugin 안에서 사용하기 위해 [`typesafe-conventions-gradle-plugin`](https://github.com/radoslaw-panuszewski/typesafe-conventions-gradle-plugin) 을 settings 플러그인으로 적용한다.
+
+### 5.2 build-logic 디렉터리 구조
+
+```
+project-root/
+├── build-logic/
+│   ├── settings.gradle.kts
+│   └── conventions/
+│       ├── build.gradle.kts
+│       └── src/main/kotlin/
+│           ├── java-conventions.gradle.kts
+│           ├── spring-conventions.gradle.kts
+│           ├── spring-boot-app-conventions.gradle.kts
+│           ├── mapstruct-conventions.gradle.kts
+│           ├── coverage-gate-conventions.gradle.kts
+│           └── jooq-conventions.gradle.kts
+├── settings.gradle.kts                      ← pluginManagement { includeBuild("build-logic") }
+├── gradle/libs.versions.toml
+└── ...
+```
+
+`build-logic`은 독립된 Gradle 빌드이므로 자체 settings/repositories/version-catalog를 갖는다. convention 파일이 5개 이상으로 늘어나거나 그룹별 변경 빈도가 다르면 `java-conventions/`, `spring-conventions/` 등 서브프로젝트로 분리할 수 있다.
+
+### 5.3 build-logic/settings.gradle.kts
 
 ```kotlin
-// 루트 build.gradle.kts
 plugins {
-    alias(libs.plugins.com.linecorp.build.recipe.plugin)
+    // settings 플러그인 — convention plugin 안에서 libs.* 타입세이프 접근자 활성화
+    id("dev.panuszewski.typesafe-conventions") version "0.10.1"
 }
+
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+    }
+}
+
+@Suppress("UnstableApiUsage")
+dependencyResolutionManagement {
+    repositories {
+        gradlePluginPortal()  // pluginMarker artifact 해석에 필요
+        mavenCentral()
+    }
+    versionCatalogs {
+        create("libs") {
+            from(files("../gradle/libs.versions.toml"))
+        }
+    }
+}
+
+rootProject.name = "build-logic"
+include("conventions")
 ```
 
-### 5.2 라벨 정의
+> ⚠️ `typesafe-conventions`는 **settings 플러그인**이다. `conventions/build.gradle.kts`의 `kotlin-dsl` 옆에 같이 두면 동작하지 않는다.
+
+### 5.4 build-logic/conventions/build.gradle.kts
 
 ```kotlin
-// ── java 라벨: Java 25 + 공통 품질 도구 ─────────────────────────────
-configureByLabel("java") {
-    apply(plugin = "java-library")
-    apply(plugin = "java-test-fixtures")
-    apply(plugin = "org.springframework.boot")
-    apply(plugin = "io.spring.dependency-management")
-    apply(plugin = "net.ltgt.errorprone")
-    apply(plugin = "com.diffplug.spotless")
-    apply(plugin = "checkstyle")
-    apply(plugin = "org.openrewrite.rewrite")
-    apply(plugin = "jacoco")
-    apply(plugin = "jacoco-report-aggregation")
+import dev.panuszewski.gradle.pluginMarker
 
-    java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
-
-    dependencies {
-        errorprone(rootProject.libs.com.google.errorprone.core)
-        errorprone(rootProject.libs.com.uber.nullaway)
-        compileOnly(rootProject.libs.org.jspecify)
-        testImplementation("org.junit.jupiter:junit-jupiter")
-        testImplementation("org.assertj:assertj-core")
-        testImplementation("org.mockito:mockito-core")
-        testImplementation(rootProject.libs.org.awaitility)
-        testImplementation(rootProject.libs.com.tngtech.archunit.junit5)
-        testFixturesImplementation(rootProject.libs.com.navercorp.fixture.monkey.starter)
-    }
-
-    // Spotless — Google Java Format
-    configure<SpotlessExtension> {
-        java {
-            googleJavaFormat(
-                versionCatalog.findVersion("com-google-googlejavaformat").get().requiredVersion
-            )
-            targetExclude("**/build/generated/**", "**/build/generated-sources/**")
-        }
-    }
-
-    // Checkstyle
-    configure<CheckstyleExtension> {
-        toolVersion = versionCatalog.findVersion("com-puppycrawl-tools-checkstyle").get().requiredVersion
-        configFile = rootProject.file("config/checkstyle/checkstyle.xml")
-        isIgnoreFailures = false
-        maxErrors = 0
-        maxWarnings = 100
-    }
-
-    // Error Prone + NullAway
-    tasks.withType<JavaCompile>().configureEach {
-        options.errorprone.enabled.set(true)
-        options.errorprone.disableWarningsInGeneratedCode.set(true)
-        options.errorprone {
-            option("NullAway:AnnotatedPackages", "io.github.ppzxc.boilerplate")
-            excludedPaths = ".*/build/generated/.*"
-        }
-    }
-    tasks.compileJava { options.errorprone.error("NullAway") }
-
-    // OpenRewrite
-    configure<RewriteExtension> {
-        configFile = rootProject.file("rewrite.yml")
-        activeRecipe("io.github.ppzxc.boilerplate.CodeQuality")
-    }
+plugins {
+    `kotlin-dsl`
 }
 
-// ── spring 라벨: Spring Boot 공통 의존성 ────────────────────────────
-configureByLabel("spring") {
-    dependencies {
-        implementation(rootProject.libs.org.springframework.boot.starter)
-        implementation(rootProject.libs.org.springframework.boot.starter.validation)
-        implementation(rootProject.libs.org.springframework.boot.starter.json)
-        testImplementation(rootProject.libs.org.springframework.boot.starter.test)
-    }
-}
-
-// ── boot 라벨: BootJar 활성화 ───────────────────────────────────────
-configureByLabel("boot") {
-    tasks.withType<BootJar> { enabled = true }
-}
-
-// ── mapstruct 라벨: MapStruct + Lombok 바인딩 ──────────────────────
-configureByLabel("mapstruct") {
-    dependencies {
-        implementation(rootProject.libs.org.mapstruct)
-        annotationProcessor(rootProject.libs.org.projectlombok.mapstruct.binding)
-        annotationProcessor(rootProject.libs.org.mapstruct.processor)
-    }
-}
-
-// ── coverage-gate 라벨: JaCoCo 80% LINE 게이트 ──────────────────────
-configureByLabel("coverage-gate") {
-    tasks.jacocoTestCoverageVerification {
-        dependsOn(tasks.jacocoTestReport)
-        violationRules {
-            rule { limit { counter = "LINE"; minimum = "0.80".toBigDecimal() } }
-        }
-    }
-    tasks.named("check") { dependsOn(tasks.jacocoTestCoverageVerification) }
-}
-
-// ── jooq 라벨: jOOQ Codegen + H2 ──────────────────────────────────
-configureByLabel("jooq") {
-    apply(plugin = rootProject.libs.plugins.org.jooq.codegen.gradle.get().pluginId)
-    dependencies {
-        "jooqCodegen"(rootProject.libs.org.jooq.meta.extensions)
-        "jooqCodegen"(rootProject.libs.com.h2database.h2)
-        "implementation"(rootProject.libs.org.springframework.boot.starter.jooq)
-    }
+dependencies {
+    // 메인 프로젝트가 사용하는 모든 외부 Gradle 플러그인을 pluginMarker로 등록.
+    // 이 좌표가 있어야 convention plugin 안에서 alias(libs.plugins....) 가 가능하다.
+    implementation(pluginMarker(libs.plugins.org.springframework.boot))
+    implementation(pluginMarker(libs.plugins.io.spring.dependency.management))
+    implementation(pluginMarker(libs.plugins.com.diffplug.spotless))
+    implementation(pluginMarker(libs.plugins.net.ltgt.errorprone))
+    implementation(pluginMarker(libs.plugins.org.openrewrite.rewrite))
+    implementation(pluginMarker(libs.plugins.org.jooq.codegen.gradle))
 }
 ```
 
-### 5.3 모듈 build.gradle.kts (라벨 태깅만)
+> `pluginMarker(libs.plugins.X)`는 Gradle Plugin Portal에 자동 게시되는 `{pluginId}:{pluginId}.gradle.plugin:{version}` 좌표로 alias를 변환한다. 실제 jar의 group/artifact를 몰라도 plugin ID만으로 의존성을 선언할 수 있다.
+
+### 5.5 convention plugin 정의
+
+#### java-conventions.gradle.kts — Java 25 + 공통 품질 도구 (framework-free)
+
+```kotlin
+import com.diffplug.gradle.spotless.SpotlessExtension
+import org.gradle.api.plugins.quality.CheckstyleExtension
+import org.openrewrite.gradle.RewriteExtension
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    java
+    `java-library`
+    `java-test-fixtures`
+    alias(libs.plugins.net.ltgt.errorprone)
+    alias(libs.plugins.com.diffplug.spotless)
+    checkstyle
+    alias(libs.plugins.org.openrewrite.rewrite)
+    jacoco
+    `jacoco-report-aggregation`
+    // ⚠️ org.springframework.boot, io.spring.dependency-management 는 적용하지 않음
+    //    → domain/application 모듈을 Spring framework로부터 독립적으로 유지
+}
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // BOM은 적용하지만 dependency-management 플러그인은 적용하지 않음.
+    // Spring Boot 빌드 결합 없이 의존성 버전만 정렬.
+    val springBootBom = platform(SpringBootPlugin.BOM_COORDINATES)
+    implementation(springBootBom)
+    testImplementation(springBootBom)
+    annotationProcessor(springBootBom)
+
+    errorprone(libs.com.google.errorprone.core)
+    errorprone(libs.com.uber.nullaway)
+    compileOnly(libs.org.jspecify)
+
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.assertj:assertj-core")
+    testImplementation("org.mockito:mockito-core")
+    testImplementation(libs.org.awaitility)
+    testImplementation(libs.com.tngtech.archunit.junit5)
+    testFixturesImplementation(libs.com.navercorp.fixture.monkey.starter)
+}
+
+// Spotless — Google Java Format
+configure<SpotlessExtension> {
+    java {
+        googleJavaFormat(libs.versions.com.google.googlejavaformat.get())
+        targetExclude("**/build/generated/**", "**/build/generated-sources/**")
+    }
+}
+
+// Checkstyle
+configure<CheckstyleExtension> {
+    toolVersion = libs.versions.com.puppycrawl.tools.checkstyle.get()
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    isIgnoreFailures = false
+    maxErrors = 0
+    maxWarnings = 100
+}
+
+// Error Prone + NullAway
+tasks.withType<JavaCompile>().configureEach {
+    options.errorprone.enabled.set(true)
+    options.errorprone.disableWarningsInGeneratedCode.set(true)
+    options.errorprone {
+        option("NullAway:AnnotatedPackages", "io.github.ppzxc.boilerplate")
+        excludedPaths.set(".*/build/generated/.*")
+    }
+}
+tasks.compileJava { options.errorprone.error("NullAway") }
+
+// OpenRewrite
+configure<RewriteExtension> {
+    configFile = rootProject.file("rewrite.yml")
+    activeRecipe("io.github.ppzxc.boilerplate.CodeQuality")
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+```
+
+#### spring-conventions.gradle.kts — Spring Boot 공통 의존성
+
+```kotlin
+plugins {
+    id("java-conventions")
+}
+
+dependencies {
+    implementation(libs.org.springframework.boot.starter)
+    implementation(libs.org.springframework.boot.starter.validation)
+    implementation(libs.org.springframework.boot.starter.json)
+    testImplementation(libs.org.springframework.boot.starter.test)
+}
+```
+
+#### spring-boot-app-conventions.gradle.kts — 실행 모듈 (BootJar)
+
+```kotlin
+import org.springframework.boot.gradle.tasks.bundling.BootJar
+
+plugins {
+    id("spring-conventions")
+    alias(libs.plugins.org.springframework.boot)
+    alias(libs.plugins.io.spring.dependency.management)
+}
+
+tasks.withType<BootJar> { enabled = true }
+```
+
+#### mapstruct-conventions.gradle.kts — MapStruct + Lombok 바인딩
+
+```kotlin
+plugins {
+    id("java-conventions")
+}
+
+dependencies {
+    implementation(libs.org.mapstruct)
+    annotationProcessor(libs.org.projectlombok.mapstruct.binding)
+    annotationProcessor(libs.org.mapstruct.processor)
+}
+```
+
+#### coverage-gate-conventions.gradle.kts — JaCoCo 80% LINE 게이트
+
+```kotlin
+plugins {
+    id("java-conventions")
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.jacocoTestReport)
+    violationRules {
+        rule { limit { counter = "LINE"; minimum = "0.80".toBigDecimal() } }
+    }
+}
+tasks.named("check") { dependsOn(tasks.jacocoTestCoverageVerification) }
+```
+
+#### jooq-conventions.gradle.kts — jOOQ Codegen + H2
+
+```kotlin
+plugins {
+    id("java-conventions")
+    alias(libs.plugins.org.jooq.codegen.gradle)
+}
+
+dependencies {
+    "jooqCodegen"(libs.org.jooq.meta.extensions)
+    "jooqCodegen"(libs.com.h2database.h2)
+    implementation(libs.org.springframework.boot.starter.jooq)
+}
+```
+
+> `spring-boot-starter-jooq`는 Spring 의존을 끌어들이지만, 이 convention이 적용되는 `adapter-output-persist` 모듈은 항상 `spring-conventions`도 함께 적용되므로 무방하다.
+
+### 5.6 모듈 build.gradle.kts (convention 적용)
 
 ```kotlin
 // boilerplate-identity-domain/build.gradle.kts
-label("java")
-label("coverage-gate")
+plugins {
+    id("java-conventions")
+    id("coverage-gate-conventions")
+}
 ```
 
 ```kotlin
 // boilerplate-identity-adapter-output-persist/build.gradle.kts
-label("java", "spring", "jooq", "mapstruct")
+plugins {
+    id("spring-conventions")
+    id("jooq-conventions")
+    id("mapstruct-conventions")
+}
 dependencies {
     implementation(project(":boilerplate-identity-application"))
     implementation(project(":boilerplate-identity-domain"))
@@ -340,25 +477,55 @@ dependencies {
 
 ```kotlin
 // boilerplate-boot-api/build.gradle.kts
-label("java", "spring", "boot")
+plugins {
+    id("spring-boot-app-conventions")
+}
 dependencies {
     implementation(project(":boilerplate-identity-configuration"))
 }
 ```
 
-### 5.4 라벨-모듈 매핑
+### 5.7 convention-모듈 매핑
 
-| 모듈 | java | spring | boot | mapstruct | coverage-gate | jooq |
+| 모듈 | java-conv | spring-conv | spring-boot-app-conv | mapstruct-conv | coverage-gate-conv | jooq-conv |
 |------|:---:|:---:|:---:|:---:|:---:|:---:|
 | domain | ✅ | | | | ✅ | |
 | application | ✅ | | | | ✅ | |
-| configuration | ✅ | ✅ | | | | |
-| adapter-input-api | ✅ | ✅ | | ✅ | | |
-| adapter-input-ws | ✅ | ✅ | | | | |
-| adapter-output-persist | ✅ | ✅ | | ✅ | | ✅ |
-| adapter-output-cache | ✅ | ✅ | | | | |
-| adapter-output-external | ✅ | ✅ | | | | |
-| boilerplate-boot-api | ✅ | ✅ | ✅ | | | |
+| configuration | | ✅ | | | | |
+| adapter-input-api | | ✅ | | ✅ | | |
+| adapter-input-ws | | ✅ | | | | |
+| adapter-output-persist | | ✅ | | ✅ | | ✅ |
+| adapter-output-cache | | ✅ | | | | |
+| adapter-output-external | | ✅ | | | | |
+| boilerplate-boot-api | | | ✅ | | | |
+
+> `spring-conventions`/`spring-boot-app-conventions`는 `java-conventions`를 plugin으로 포함하므로, 표에서 java-conv 컬럼은 root convention만 표시한다.
+
+### 5.8 루트 settings.gradle.kts — includeBuild
+
+루트 settings 파일에 build-logic을 composite build로 포함한다.
+
+```kotlin
+pluginManagement {
+    includeBuild("build-logic")  // ← 핵심: pluginManagement 안에 위치
+    repositories {
+        maven("https://repo.spring.io/milestone")
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "boilerplate"
+
+fun module(name: String, path: String) {
+    include(name)
+    project(name).projectDir = file("$rootDir/$path")
+}
+
+// (§4.1과 동일하게 module(...) 호출)
+```
+
+> **주의**: `includeBuild("build-logic")`은 반드시 `pluginManagement` **안**에 둔다. 바깥에 두면 모듈에서 `id("java-conventions")` 호출 시 플러그인을 찾지 못한다.
 
 ---
 
